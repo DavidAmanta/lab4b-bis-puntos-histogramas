@@ -41,13 +41,37 @@ def main():
     #         Imprime shape, dtypes y las primeras filas.
     #         Pista: pd.read_csv("data/ventas_express.csv")
     # ------------------------------------------------------------------
-
+    ventas = pd.read_csv("data/ventas_express.csv")
+    print("====Forma y tipos====")
+    print(ventas.shape)
+    print(ventas.dtypes)
+    print("====Primeras filas====")
+    print(ventas.head())
     # ------------------------------------------------------------------
     # TODO 2: tablas resumen por tienda y por tipo_dia
     #         Columnas: count, mean, median, std, min, max.
     #         Verifica: 120 registros; 30 por tienda; 80 laborables + 40 de fin de semana.
     #         Pista: ventas.groupby("tienda")["ventas"].agg([...])
     # ------------------------------------------------------------------
+    resument_tienda=(ventas.groupby("tienda")["ventas"]
+                     .agg(["count", "mean", "median", "std", "min", "max"])
+                     .sort_values("median", ascending=False)
+                     .round(1)
+                    )
+    
+    resumen_tipo = (ventas.groupby("tipo_dia")["ventas"]
+                    .agg(["count", "mean", "median", "std", "min", "max"])
+                    .sort_values("median", ascending=False)
+                    .round(1)
+                   )
+
+    print("====Resumen por tienda====")
+    print(resument_tienda)
+    print("====Resumen por tipo de día====")
+    print(resumen_tipo)
+
+    print("====Global====")
+    print(ventas["ventas"].agg(["count", "mean", "median", "std", "min", "max"]).round(1))
 
     # ------------------------------------------------------------------
     # TODO 3: gráfico de puntos por tienda
@@ -59,14 +83,41 @@ def main():
     #         - Título, xlabel "Tienda", ylabel "Ventas diarias (USD)", ylim (0, 4000).
     #         - Leyenda con la mediana; guardar "puntos_ventas_tienda".
     # ------------------------------------------------------------------
+    orden = (ventas.groupby("tienda")["ventas"]
+             .median()
+             .sort_values(ascending=False)
+             .index.to_list()
+            )
 
+    posicion = {tienda: i for i, tienda in enumerate(orden)}
+    x = ventas["tienda"].map(posicion).to_numpy(dtype=float)
+    rng = np.random.default_rng(7)
+    jitter = rng.uniform(-0.16, 0.16, size=len(ventas))
+
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.scatter(x + jitter, ventas["ventas"], s=30,color=AZUL, alpha=0.65,edgecolor="white", linewidth=0.4)
+    ax.set_xticks(range(len(orden)))
+    ax.set_xticklabels(orden)
+    ax.set_ylim(0, 4000)
+    ax.set_title("Ventas diarias por tienda - piloto express (30 dias)")
+    ax.set_xlabel("Tienda")
+    ax.set_ylabel("Ventas diarias (USD)")
     # ------------------------------------------------------------------
     # TODO 4: los mismos puntos, coloreados por tipo_dia
     #         - Un color por tipo de día (AZUL laborable, ORO fin de semana).
     #         - Leyenda con el título "Tipo de día"; mismo orden de tiendas y mismo jitter.
     #         - Guardar "puntos_ventas_tipo_dia".
     # ------------------------------------------------------------------
-
+    colores = ventas["tipo_dia"].map({"Laborable": AZUL, "Fin de semana": ORO})
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.scatter(x + jitter, ventas["ventas"], s=30, c=colores, alpha=0.65, edgecolor="white", 
+               linewidth=0.4) 
+    ax.set_xticks(range(len(orden)))
+    ax.set_xticklabels(orden)
+    ax.set_ylim(0, 4000)
+    ax.set_title("Ventas diarias por tienda y tipo de dia")
+    ax.set_xlabel("Tienda")
+    ax.set_ylabel("Ventas diarias (USD)")
     # ------------------------------------------------------------------
     # TODO 5: histogramas de 10 y 40 intervalos
     #         - Mismos límites en los dos: range=(ventas.min(), ventas.max()).
