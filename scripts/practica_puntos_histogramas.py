@@ -124,7 +124,20 @@ def main():
     #         - Título, xlabel "Ventas diarias (USD)", ylabel "Días", xlim (0, 4000).
     #         - Guardar "hist_bins10" y "hist_bins40".
     # ------------------------------------------------------------------
-
+    valores = ventas["ventas"]
+    limites = (valores.min(), valores.max())
+    media, mediana = valores.mean(), valores.median()
+    for bins in [8, 10, 20, 40]:
+        fig, ax = plt.subplots(figsize=(7, 4))
+        ax.hist(valores, bins=bins, range=limites, color=AZUL, edgecolor="white") 
+        ax.axvline(media, color="#F54927", linewidth=1.8, label=f"Media: {media:,.0f} USD")
+        ax.axvline(mediana, color="#732415", linewidth=1.8, label=f"Mediana: {mediana:,.0f} USD", linestyle="--")
+        ax.set_title(f"Distribución de ventas diarias ({bins} intervalos)")
+        ax.set_xlabel("Ventas diarias en USD")
+        ax.set_ylabel("Dias")
+        ax.legend(loc = "upper right")
+        ax.set_xlim(0, 4000)
+        guardar(fig, f"hist_bins{bins}")
     # ------------------------------------------------------------------
     # TODO 6: histograma elegido (20 intervalos) con media y mediana
     #         - ax.axvline para la media (línea sólida) y la mediana (discontinua).
@@ -139,7 +152,16 @@ def main():
     #         - Una línea vertical con la mediana de cada grupo.
     #         - Guardar "hist_por_tipo_dia".
     # ------------------------------------------------------------------
-
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4), sharex=True, sharey=True)
+    for ax, grupo, color in zip(axes, ["Laborable", "Fin de semana"], [AZUL, ORO]):
+        datos = ventas.loc[ventas["tipo_dia"] == grupo, "ventas"]
+        ax.hist(datos, bins=20, range=limites, color=color, edgecolor="white")
+        ax.axvline(datos.mean(), color="#732415", linewidth=1.2, linestyle="--")
+        ax.set_title(f"{grupo} (n={len(datos)})")
+        ax.set_xlabel("Ventas diarias en USD")
+        axes[0].set_ylabel("Días")
+        axes[0].set_xlim(0, 4000)
+        fig.suptitle("Ventas diarias por tipo de dia (20 intervalos)", fontsize=12)
     # ------------------------------------------------------------------
     # TODO 8: verificación final
     #         - Imprime los conteos por bin para 10, 20 y 40
