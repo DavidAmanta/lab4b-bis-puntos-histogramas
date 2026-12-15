@@ -30,20 +30,34 @@ guardar <- function(p, nombre, width = 7, height = 4.2) {
 # TODO 1: carga data/ventas_express.csv en `ventas` e inspecciona la estructura
 #         Pista: read.csv("data/ventas_express.csv"); str(ventas); head(ventas)
 # ---------------------------------------------------------------------------
-
+ventas <- read.csv("data/ventas_express.csv")
 # ---------------------------------------------------------------------------
 # TODO 2: tablas resumen por tienda y por tipo_dia
 #         Columnas: n, media, mediana, desv, minimo, maximo.
 #         Verifica: 120 registros; 30 por tienda; 80 laborables + 40 de fin de semana.
 #         Pista: group_by(...) |> summarise(n = n(), media = mean(ventas), ...)
 # ---------------------------------------------------------------------------
+resumen_tienda <- ventas |>
+  group_by(tienda) |>
+  summarise(
+    n = n(),
+    media = mean(ventas),
+    mediana = median(ventas),
+    desv = sd(ventas),
+    minimo = min(ventas),
+    maximo = max(ventas)
+  )
 
 # ---------------------------------------------------------------------------
 # TODO 3: ordena las tiendas por mediana descendente y conviértelas en factor.
 #         Pista: levels = resumen_tienda$tienda (después de arrange(desc(mediana)))
 #         Convierte tipo_dia en factor con niveles c("Laborable", "Fin de semana").
 # ---------------------------------------------------------------------------
-
+orden_tienda <- resumen_tienda |> pull(tienda)
+  ventas <- ventas |>
+    mutate(tienda = factor(tienda, levels = orden_tienda),
+           tipo_dia = factor(tipo_dia, levels = c("Laborable", "Fin de semana")))
+           
 # ---------------------------------------------------------------------------
 # TODO 4: gráfico de puntos por tienda
 #         - geom_jitter(width = 0.16, height = 0, alpha = 0.65, color = AZUL)
@@ -53,7 +67,13 @@ guardar <- function(p, nombre, width = 7, height = 4.2) {
 #         - coord_cartesian(ylim = c(0, 4000)) + theme_minimal()
 #         - Guardar "puntos_ventas_tienda".
 # ---------------------------------------------------------------------------
-
+p <- ggplot(ventas, aes(x = tienda, y = ventas)) +
+  geom_jitter(width = 0.16, height = 0, alpha = 0.65, color = AZUL, size = 2) +
+  scale_color_manual(values = c("Laborable" = AZUL, "Fin de semana" = ORO)) +
+  labs(title = "Ventas diarias por tienda y tipo de día",
+       x = "Tienda", y = "Ventas diarias en USD", color = "Tipo de día") +
+  coord_cartesian(ylim = c(0, 4000)) +
+  theme_minimal()
 # ---------------------------------------------------------------------------
 # TODO 5: los mismos puntos, coloreados por tipo_dia
 #         - aes(color = tipo_dia) + scale_color_manual(values = c("Laborable" = AZUL,
