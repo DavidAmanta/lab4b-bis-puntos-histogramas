@@ -73,6 +73,11 @@ def main():
     print("====Global====")
     print(ventas["ventas"].agg(["count", "mean", "median", "std", "min", "max"]).round(1))
 
+    assert len(ventas) == 120
+    assert (resument_tienda["count"] == 30).all()
+    assert resumen_tipo.loc["Laborable", "count"] == 80
+    assert resumen_tipo.loc["Fin de semana", "count"] == 40
+
     # ------------------------------------------------------------------
     # TODO 3: gráfico de puntos por tienda
     #         - Ordena las tiendas por mediana descendente.
@@ -96,12 +101,18 @@ def main():
 
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.scatter(x + jitter, ventas["ventas"], s=30,color=AZUL, alpha=0.65,edgecolor="white", linewidth=0.4)
+    medianas = ventas.groupby("tienda")["ventas"].median().loc[orden]
+    posiciones = np.arange(len(orden))
+    ax.hlines(medianas, posiciones - 0.25, posiciones + 0.25, color=ORO, linewidth=2.5,
+              label="Mediana", zorder=3)
     ax.set_xticks(range(len(orden)))
     ax.set_xticklabels(orden)
     ax.set_ylim(0, 4000)
     ax.set_title("Ventas diarias por tienda - piloto express (30 dias)")
     ax.set_xlabel("Tienda")
     ax.set_ylabel("Ventas diarias (USD)")
+    ax.legend()
+    guardar(fig, "puntos_ventas_tienda")
     # ------------------------------------------------------------------
     # TODO 4: los mismos puntos, coloreados por tipo_dia
     #         - Un color por tipo de día (AZUL laborable, ORO fin de semana).
@@ -118,6 +129,10 @@ def main():
     ax.set_title("Ventas diarias por tienda y tipo de dia")
     ax.set_xlabel("Tienda")
     ax.set_ylabel("Ventas diarias (USD)")
+    marcas = [Line2D([], [], marker="o", linestyle="", color=color, label=grupo)
+              for grupo, color in [("Laborable", AZUL), ("Fin de semana", ORO)]]
+    ax.legend(handles=marcas, title="Tipo de día")
+    guardar(fig, "puntos_ventas_tipo_dia")
     # ------------------------------------------------------------------
     # TODO 5: histogramas de 10 y 40 intervalos
     #         - Mismos límites en los dos: range=(ventas.min(), ventas.max()).
@@ -127,7 +142,7 @@ def main():
     valores = ventas["ventas"]
     limites = (valores.min(), valores.max())
     media, mediana = valores.mean(), valores.median()
-    for bins in [8, 10, 20, 40]:
+    for bins in [10, 20, 40]:
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.hist(valores, bins=bins, range=limites, color=AZUL, edgecolor="white") 
         ax.axvline(media, color="#F54927", linewidth=1.8, label=f"Media: {media:,.0f} USD")
@@ -156,12 +171,13 @@ def main():
     for ax, grupo, color in zip(axes, ["Laborable", "Fin de semana"], [AZUL, ORO]):
         datos = ventas.loc[ventas["tipo_dia"] == grupo, "ventas"]
         ax.hist(datos, bins=20, range=limites, color=color, edgecolor="white")
-        ax.axvline(datos.mean(), color="#732415", linewidth=1.2, linestyle="--")
+        ax.axvline(datos.median(), color="#732415", linewidth=1.2, linestyle="--")
         ax.set_title(f"{grupo} (n={len(datos)})")
         ax.set_xlabel("Ventas diarias en USD")
         axes[0].set_ylabel("Días")
         axes[0].set_xlim(0, 4000)
         fig.suptitle("Ventas diarias por tipo de dia (20 intervalos)", fontsize=12)
+    guardar(fig, "hist_por_tipo_dia")
     # ------------------------------------------------------------------
     # TODO 8: verificación final
     #         - Imprime los conteos por bin para 10, 20 y 40
@@ -169,6 +185,17 @@ def main():
     #         - Imprime los 3 valores más bajos y los 3 más altos con su fecha.
     #         - Confirma que hay 6 gráficos en figuras/.
     # ------------------------------------------------------------------
+    for bins in [10, 20, 40]:
+        conteos, _ = np.histogram(valores, bins=bins, range=limites)
+        print(f"====Conteos con {bins} intervalos====")
+        print(conteos)
+    print("====3 valores más bajos====")
+    print(ventas.nsmallest(3, "ventas"))
+    print("====3 valores más altos====")
+    print(ventas.nlargest(3, "ventas"))
+    graficos = sorted(archivo.name for archivo in SALIDA.glob("*.png"))
+    print(graficos)
+    assert len(graficos) == 6
 
     print(f"Listo: revisa los gráficos en {SALIDA}/")
 
