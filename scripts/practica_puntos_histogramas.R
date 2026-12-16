@@ -163,6 +163,7 @@ mediana_tipo <- ventas |>
 p <- ggplot(ventas, aes(x = ventas, fill = tipo_dia)) +
   geom_histogram(bins = 20, boundary = limites[1], color = "white", show.legend = FALSE) +
   geom_vline(data = mediana_tipo, aes(xintercept = mediana),linetype = "dashed", color = "#F54927", linewidth = 0.8) +
+  scale_fill_manual(values = c("Laborable" = AZUL, "Fin de semana" = ORO)) +
   facet_wrap(~ tipo_dia, ncol = 2) +
   coord_cartesian(xlim = c(0, 4000), ylim = c(0, 30)) +
   labs(title = "Distribución de ventas diarias por tipo de día",
